@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>특수키 마스터</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Noto Sans KR',sans-serif;background:linear-gradient(135deg,#1a1a2e,#16213e,#0f3460);min-height:100vh;color:#fff;overflow-x:hidden}
+.stars{position:fixed;width:100%;height:100%;top:0;left:0;pointer-events:none;z-index:0}
+.star{position:absolute;background:#fff;border-radius:50%;animation:twinkle 2s infinite alternate}
+@keyframes twinkle{from{opacity:.2}to{opacity:1}}
+.container{position:relative;z-index:1;max-width:960px;margin:0 auto;padding:12px}
+.header{text-align:center;margin-bottom:12px}
+.character{font-size:2.5rem;display:inline-block;animation:float 3s ease-in-out infinite}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+.title{font-size:1.8rem;font-weight:900;background:linear-gradient(90deg,#f7971e,#ffd200);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.score-bar{display:flex;justify-content:center;gap:14px;margin-bottom:12px;flex-wrap:wrap}
+.score-item{background:rgba(255,255,255,.1);border:2px solid rgba(255,255,255,.2);border-radius:12px;padding:6px 14px;font-size:.85rem}
+.score-item span{font-size:1.1rem;font-weight:700;color:#ffd200}
+.tabs{display:flex;gap:8px;justify-content:center;margin-bottom:14px;flex-wrap:wrap}
+.tab{padding:8px 18px;border-radius:20px;border:2px solid rgba(255,255,255,.3);background:rgba(255,255,255,.05);color:#fff;cursor:pointer;font-size:.85rem;font-weight:700;transition:all .2s}
+.tab.active{background:linear-gradient(135deg,#f7971e,#ffd200);color:#1a1a2e;border-color:#ffd200;transform:scale(1.05)}
+.tab:hover:not(.active){background:rgba(255,255,255,.15)}
+.game-area{background:rgba(255,255,255,.07);border-radius:20px;border:2px solid rgba(255,255,255,.15);padding:16px;min-height:260px}
+
+/* ===== KEYBOARD ===== */
+.kb-wrap{background:rgba(0,0,0,.4);border-radius:14px;padding:12px;border:2px solid rgba(255,255,255,.15);display:inline-block;width:100%}
+.kb-hint{text-align:center;color:#acd;font-size:.82rem;margin-bottom:10px}
+.kb-row{display:flex;gap:4px;margin-bottom:4px;justify-content:center;align-items:flex-end}
+/* Key styles */
+.k{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  background:linear-gradient(160deg,#3a3a6a,#252550);
+  border:1.5px solid #555;border-bottom:4px solid #111;
+  border-radius:6px;color:#ddd;cursor:pointer;
+  font-size:.65rem;font-weight:700;line-height:1.2;
+  min-height:42px;padding:3px 2px;text-align:center;
+  transition:all .12s;user-select:none;position:relative;
+  min-width:38px;
+}
+.k:hover{background:linear-gradient(160deg,#5a5aaa,#3a3a8a);border-color:#ffd200;transform:translateY(-3px) scale(1.05);box-shadow:0 6px 16px rgba(255,210,0,.35);color:#fff;z-index:2}
+.k.special-key{background:linear-gradient(160deg,#1a3a5a,#0f2a4a);border-color:#5af;color:#7df}
+.k.special-key:hover{background:linear-gradient(160deg,#2a5a8a,#1a4a7e);border-color:#ffd200;color:#fff}
+.k.highlighted{background:linear-gradient(160deg,#5a2a0a,#8a4a0a)!important;border-color:#f7971e!important;color:#ffd200!important;animation:pulse-key .5s infinite alternate}
+@keyframes pulse-key{from{box-shadow:0 0 8px rgba(247,151,30,.4)}to{box-shadow:0 0 18px rgba(247,151,30,.9)}}
+.k .top-char{font-size:.7rem;color:#ffd200;line-height:1}
+.k .bot-char{font-size:.7rem;color:#ccc;line-height:1}
+.k.space-key{min-width:220px}
+.k.fn-key{font-size:.6rem}
+.k.w15{min-width:56px}
+.k.w175{min-width:66px}
+.k.w2{min-width:76px}
+.k.w225{min-width:86px}
+.k.w25{min-width:96px}
+.k.w3{min-width:114px}
+.k.w35{min-width:133px}
+
+/* Info panel */
+.key-info{background:linear-gradient(135deg,rgba(10,20,50,.9),rgba(15,30,60,.9));border:2px solid #ffd200;border-radius:14px;padding:14px;margin-bottom:12px;display:none;animation:popIn .3s ease}
+.key-info.show{display:flex;gap:14px;align-items:center}
+@keyframes popIn{from{transform:scale(.85);opacity:0}to{transform:scale(1);opacity:1}}
+.ki-emoji{font-size:2.8rem;flex-shrink:0}
+.ki-right{flex:1}
+.ki-name{font-size:1.3rem;font-weight:900;color:#ffd200}
+.ki-func{font-size:.88rem;color:#bde;margin-top:4px;line-height:1.6}
+
+/* ===== QUIZ ===== */
+.quiz-q{font-size:1.15rem;font-weight:700;text-align:center;color:#ffd200;margin-bottom:6px;line-height:1.5}
+.quiz-desc-visual{
+  margin:10px auto 16px;text-align:center;max-width:500px;
+  background:rgba(255,255,255,.05);border:2px dashed rgba(255,255,255,.2);
+  border-radius:16px;padding:16px;
+}
+.quiz-desc-box{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  font-size:1.05rem;font-weight:700;color:#fff;line-height:1.6;
+}
+.quiz-desc-box .emoji-big{font-size:3rem;display:block;margin-bottom:8px}
+.quiz-desc-text{background:rgba(0,0,0,.3);padding:10px 14px;border-radius:10px;border-left:4px solid #ffd200;width:100%;text-align:left}
+.quiz-opts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.quiz-opt{background:rgba(255,255,255,.1);border:2px solid rgba(255,255,255,.2);border-radius:12px;padding:11px;cursor:pointer;font-size:.95rem;font-weight:bold;text-align:center;transition:all .2s;color:#fff}
+.quiz-opt:hover{background:rgba(255,255,255,.2);border-color:#ffd200;transform:scale(1.02)}
+.quiz-opt.correct{background:rgba(0,220,100,.3);border-color:#0d0;animation:correct .5s;color:#fff}
+.quiz-opt.wrong{background:rgba(255,60,60,.3);border-color:#f55;animation:shake .4s;color:#fff}
+@keyframes correct{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.quiz-fb{text-align:center;font-size:1rem;font-weight:700;margin-top:10px;min-height:28px}
+.next-btn{display:block;margin:10px auto 0;padding:9px 28px;background:linear-gradient(135deg,#f7971e,#ffd200);color:#1a1a2e;border:none;border-radius:20px;font-size:.95rem;font-weight:900;cursor:pointer}
+.next-btn:hover{transform:scale(1.05)}
+.prog-wrap{background:rgba(255,255,255,.1);border-radius:8px;height:8px;margin-bottom:12px;overflow:hidden}
+.prog-fill{height:100%;background:linear-gradient(90deg,#f7971e,#ffd200);border-radius:8px;transition:width .4s}
+
+/* ===== TYPING ===== */
+.typing-wrap{text-align:center}
+.typing-hint-text{color:#acd;font-size:.85rem;margin-bottom:8px}
+.target-char{font-size:4.5rem;color:#ffd200;font-weight:900;margin:8px 0;text-shadow:0 0 20px rgba(255,210,0,.4)}
+.combo-hint{font-size:.9rem;color:#bde;background:rgba(255,255,255,.07);border-radius:10px;padding:8px 14px;display:inline-block;margin-bottom:12px}
+.typing-input{display:block;width:160px;margin:0 auto 8px;background:rgba(255,255,255,.1);border:2px solid rgba(255,255,255,.3);border-radius:10px;color:#fff;font-size:1.4rem;text-align:center;padding:9px;outline:none}
+.typing-input:focus{border-color:#ffd200;box-shadow:0 0 10px rgba(255,210,0,.3)}
+.typing-fb{text-align:center;font-size:1rem;font-weight:700;min-height:28px}
+.skip-btn{display:block;margin:8px auto;padding:7px 18px;background:rgba(255,255,255,.08);color:#acd;border:1px solid rgba(255,255,255,.2);border-radius:16px;font-size:.82rem;cursor:pointer}
+.skip-btn:hover{background:rgba(255,255,255,.18)}
+
+/* Firework */
+.fw{position:fixed;pointer-events:none;z-index:999;font-size:1.5rem;animation:fwanim 1s ease-out forwards}
+@keyframes fwanim{0%{opacity:1;transform:scale(.5)}100%{opacity:0;transform:scale(2) translateY(-70px)}}
+</style>
+</head>
+<body>
+<div class="stars" id="stars"></div>
+<div class="container">
+  <div class="header">
+    <div class="character">🚀</div>
+    <div class="title">✨ 특수키 마스터 ✨</div>
+    <p style="color:#acd;font-size:.85rem;margin-top:3px">키보드 특수키를 배워서 우주를 탐험하자!</p>
+  </div>
+
+  <div class="score-bar">
+    <div class="score-item">⭐ 별점: <span id="score">0</span></div>
+    <div class="score-item">🏆 연속: <span id="streak">0</span></div>
+    <div class="score-item">❓ 퀴즈: <span id="qcount">0</span>/10</div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" onclick="setMode('explore')">🔍 탐험 모드</button>
+    <button class="tab" onclick="setMode('quiz')">❓ 퀴즈 모드</button>
+    <button class="tab" onclick="setMode('typing')">⌨️ 타이핑 도전</button>
+  </div>
+
+  <div class="game-area" id="gameArea"></div>
+</div>
+
+<script>
+// ---- DATA ----
+const KEY_DATA = {
+  Esc:     {emoji:"🚪",name:"Esc (이스케이프)",func:"하던 것을 취소하거나 멈출 때 눌러요!\n게임 일시정지할 때도 자주 써요 😊"},
+  Tab:     {emoji:"➡️",name:"Tab (탭)",func:"칸을 쑥! 띄어서 정렬해요.\n인터넷에서 다음 입력칸으로 이동할 때도 써요!"},
+  CapsLk:  {emoji:"🔒",name:"Caps Lock (캡스락)",func:"켜면 영어 대문자만 계속 입력돼요!\n불이 켜지면 대문자 모드예요 💡"},
+  Shift:   {emoji:"⬆️",name:"Shift (시프트)",func:"누른 채 다른 키를 누르면 특수문자가 나와요!\nShift+1=!, Shift+2=@ 처럼요!"},
+  Ctrl:    {emoji:"🎮",name:"Ctrl (컨트롤)",func:"다른 키와 함께 눌러서 복사·붙여넣기를 해요!\nCtrl+C=복사, Ctrl+V=붙여넣기"},
+  Alt:     {emoji:"🔄",name:"Alt (알트)",func:"다른 키와 함께 눌러 특별한 기능을 써요!\nAlt+Tab=창 전환, Alt+F4=프로그램 종료"},
+  Win:     {emoji:"🪟",name:"Windows 키",func:"누르면 시작 메뉴가 열려요!\n컴퓨터의 집 버튼이에요 🏠"},
+  Han:     {emoji:"🇰🇷",name:"한/영 키",func:"한국어와 영어를 바꿔가며 입력해요!\n한국어로 쓸 때 이 키로 전환해요 🔤"},
+  Enter:   {emoji:"✅",name:"Enter (엔터)",func:"입력 완료하거나 줄을 바꿀 때 눌러요!\n메시지 보낼 때도 써요 📨"},
+  BkSp:    {emoji:"🗑️",name:"Backspace (백스페이스)",func:"커서 왼쪽(앞)에 있는 글자를 지워요!\n글을 쓰다가 바로 직전 글자를 지우개처럼 지울 때 사용해요 ✏️"},
+  Del:     {emoji:"❌",name:"Delete (딜리트)",func:"커서 오른쪽(뒤)에 있는 글자를 지워요!\n백스페이스는 왼쪽을, Del은 오른쪽을 지워요"},
+  NumLk:   {emoji:"🔢",name:"Num Lock (넘록)",func:"오른쪽 숫자 키패드를 숫자/방향키로 바꿔요!\n불이 켜지면 숫자 입력 모드예요 💡"},
+  Space:   {emoji:"⬜",name:"Space Bar (스페이스)",func:"단어 사이에 빈칸을 만들어요!\n키보드에서 가장 긴 키예요 📏"},
+};
+
+const SPECIAL_CHARS = [
+  {char:"!",hint:"Shift + 1",desc:"느낌표 – 놀람이나 강조할 때!"},
+  {char:"@",hint:"Shift + 2",desc:"골뱅이 – 이메일 주소에 써요!"},
+  {char:"#",hint:"Shift + 3",desc:"해시태그 – SNS에서 자주 써요!"},
+  {char:"$",hint:"Shift + 4",desc:"달러 – 미국 돈 기호예요!"},
+  {char:"%",hint:"Shift + 5",desc:"퍼센트 – 100 중 얼마인지 나타내요!"},
+  {char:"&",hint:"Shift + 7",desc:"앤드 – '그리고'를 뜻해요!"},
+  {char:"*",hint:"Shift + 8",desc:"별표 – 곱셈이나 강조할 때!"},
+  {char:"(",hint:"Shift + 9",desc:"여는 괄호 – 묶음의 시작!"},
+  {char:")",hint:"Shift + 0",desc:"닫는 괄호 – 묶음의 끝!"},
+  {char:"_",hint:"Shift + -",desc:"언더바 – ID나 파일명에 써요!"},
+  {char:"+",hint:"Shift + =",desc:"더하기 – 수학에서 더할 때!"},
+  {char:"?",hint:"Shift + /",desc:"물음표 – 질문할 때 써요!"},
+];
+
+// ---- STARS ----
+(()=>{
+  const s=document.getElementById('stars');
+  for(let i=0;i<55;i++){
+    const d=document.createElement('div');
+    d.className='star';
+    d.style.cssText=`left:${Math.random()*100}%;top:${Math.random()*100}%;width:${Math.random()*2+1}px;height:${Math.random()*2+1}px;animation-delay:${Math.random()*3}s`;
+    s.appendChild(d);
+  }
+})();
+
+// ---- STATE ----
+let mode='explore', score=0, streak=0, qcount=0, typingIdx=0;
+let quizOrder = [];   // 무작위 퀴즈 출제 순서 저장 배열
+let typingOrder = []; // 무작위 타이핑 출제 순서 저장 배열
+
+function updateHUD(){
+  document.getElementById('score').textContent=score;
+  document.getElementById('streak').textContent=streak;
+  document.getElementById('qcount').textContent=Math.min(qcount,10);
+}
+
+// 무작위로 배열의 요소를 섞는 셔플 함수
+function shuffleArray(array) {
+  for (let i = array.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [array[i], array[j]] = [array[j], array[i]];
+  }
+  return array;
+}
+
+// 각 모드 진입 시 호출
+function setMode(m){
+  mode=m;
+  document.querySelectorAll('.tab').forEach((t,i)=>{
+    t.classList.toggle('active',['explore','quiz','typing'][i]===m);
+  });
+  
+  if (m === 'quiz') {
+    // 퀴즈를 시작할 때 10개 문제 풀 키 리스트를 새로 셔플하여 중복 없이 세팅
+    qcount = 0;
+    quizOrder = shuffleArray([...Object.keys(KEY_DATA)]);
+  } else if (m === 'typing') {
+    // 타이핑 순서 배열의 무작위 맵핑 리스트 생성 (중복 없이 계속 돌아가도록 셔플된 인덱스 맵 생성)
+    typingIdx = 0;
+    typingOrder = shuffleArray([...Array(SPECIAL_CHARS.length).keys()]);
+  }
+  
+  render();
+}
+
+function fireworks(x,y){
+  ['⭐','✨','🎉','💫','🌟','🎊'].forEach((e,i)=>{
+    const el=document.createElement('div');
+    el.className='fw';
+    el.textContent=e;
+    el.style.left=(x+Math.random()*100-50)+'px';
+    el.style.top=(y+Math.random()*60-30)+'px';
+    el.style.animationDelay=(i*0.07)+'s';
+    document.body.appendChild(el);
+    setTimeout(()=>el.remove(),1100);
+  });
+}
+
+// ======== EXPLORE ========
+function buildKey(label, keyId, extraClass='', topChar='', botChar=''){
+  const isSpecial = KEY_DATA[keyId];
+  const cls = `k ${isSpecial?'special-key':''} ${extraClass}`;
+  let inner = '';
+  if(topChar||botChar){
+    inner = `<span class="top-char">${topChar}</span><span class="bot-char">${botChar||label}</span>`;
+  } else {
+    inner = `<span style="font-size:.65rem">${label}</span>`;
+  }
+  const handler = isSpecial ? `onclick="showKeyInfo('${keyId}')"` : '';
+  return `<div class="${cls}" ${handler} title="${isSpecial?(KEY_DATA[keyId].name):''}">${inner}</div>`;
+}
+
+function renderExplore(){
+  const ga=document.getElementById('gameArea');
+  ga.innerHTML=`
+  <div class="key-info" id="kip">
+    <div class="ki-emoji" id="kEmoji"></div>
+    <div class="ki-right">
+      <div class="ki-name" id="kName"></div>
+      <div class="ki-func" id="kFunc"></div>
+    </div>
+  </div>
+  <div class="kb-hint">🖱️ 파란색 특수 키를 눌러서 기능을 알아보세요!</div>
+  <div style="overflow-x:auto">
+  <div class="kb-wrap" id="kb"></div>
+  </div>`;
+
+  const kb=document.getElementById('kb');
+
+  // Row 1: Esc + F1~F12 + Del/NumLk
+  const r1 = document.createElement('div'); r1.className='kb-row';
+  r1.innerHTML =
+    buildKey('Esc','Esc','fn-key') +
+    '<div style="width:20px"></div>' +
+    ['F1','F2','F3','F4'].map(f=>buildKey(f,'','')).join('') +
+    '<div style="width:8px"></div>' +
+    ['F5','F6','F7','F8'].map(f=>buildKey(f,'','')).join('') +
+    '<div style="width:8px"></div>' +
+    ['F9','F10','F11','F12'].map(f=>buildKey(f,'','')).join('') +
+    '<div style="width:8px"></div>' +
+    buildKey('Del','Del','fn-key') +
+    buildKey('Num\nLock','NumLk','fn-key');
+  kb.appendChild(r1);
+
+  // Row 2: ` 1~0 -= backspace
+  const numRow=[
+    ['`','~','',''],[' 1','!','1','!'],['2','@','2','@'],['3','#','3','#'],
+    ['4','$','4','$'],['5','%','5','%'],['6','^','6','^'],['7','&','7','&'],
+    ['8','*','8','*'],['9','(','9','('],['0',')','0',')'],
+    ['-','_','-','_'],['=','+','=','+']
+  ];
+  const r2=document.createElement('div');r2.className='kb-row';
+  r2.innerHTML=numRow.map(([,,,b,a],i)=>buildKey(numRow[i][2]||numRow[i][0],'','',numRow[i][3]||'',numRow[i][2]||numRow[i][0])).join('')+buildKey('⌫ Backspace','BkSp','w25');
+  // Rebuild properly
+  r2.innerHTML='';
+  numRow.forEach(([base,shift])=>{
+    r2.innerHTML+=`<div class="k" style="min-width:38px">
+      <span class="top-char">${shift}</span><span class="bot-char">${base}</span>
+    </div>`;
+  });
+  r2.innerHTML+=buildKey('⌫ Backspace','BkSp','w25');
+  kb.appendChild(r2);
+
+  // Row 3: Tab Q~P []\ 
+  const r3=document.createElement('div');r3.className='kb-row';
+  r3.innerHTML=buildKey('Tab →','Tab','w15');
+  'QWERTYUIOP'.split('').forEach(c=>{r3.innerHTML+=buildKey(c,'','');});
+  r3.innerHTML+=`<div class="k"><span class="top-char">{</span><span class="bot-char">[</span></div>`;
+  r3.innerHTML+=`<div class="k"><span class="top-char">}</span><span class="bot-char">]</span></div>`;
+  r3.innerHTML+=`<div class="k"><span class="top-char">|</span><span class="bot-char">\\</span></div>`;
+  kb.appendChild(r3);
+
+  // Row 4: CapsLock A~L ;' Enter
+  const r4=document.createElement('div');r4.className='kb-row';
+  r4.innerHTML=buildKey('Caps Lock','CapsLk','w175');
+  'ASDFGHJKL'.split('').forEach(c=>{r4.innerHTML+=buildKey(c,'','');});
+  r4.innerHTML+=`<div class="k"><span class="top-char">:</span><span class="bot-char">;</span></div>`;
+  r4.innerHTML+=`<div class="k"><span class="top-char">"</span><span class="bot-char">'</span></div>`;
+  r4.innerHTML+=buildKey('Enter ↵','Enter','w225');
+  kb.appendChild(r4);
+
+  // Row 5: Shift Z~M ,./  Shift
+  const r5=document.createElement('div');r5.className='kb-row';
+  r5.innerHTML=buildKey('⬆ Shift','Shift','w2');
+  'ZXCVBNM'.split('').forEach(c=>{r5.innerHTML+=buildKey(c,'','');});
+  r5.innerHTML+=`<div class="k"><span class="top-char">&lt;</span><span class="bot-char">,</span></div>`;
+  r5.innerHTML+=`<div class="k"><span class="top-char">&gt;</span><span class="bot-char">.</span></div>`;
+  r5.innerHTML+=`<div class="k"><span class="top-char">?</span><span class="bot-char">/</span></div>`;
+  r5.innerHTML+=buildKey('Shift ⬆','Shift','w3');
+  kb.appendChild(r5);
+
+  // Row 6: Ctrl Win Alt Space Alt Han Win Ctrl
+  const r6=document.createElement('div');r6.className='kb-row';
+  r6.innerHTML=
+    buildKey('Ctrl','Ctrl','w15')+
+    buildKey('⊞','Win','fn-key')+
+    buildKey('Alt','Alt','w15')+
+    `<div class="k space-key" onclick="showKeyInfo('Space')"><span style="font-size:.65rem;color:#7df">Space Bar</span></div>`+
+    buildKey('Alt','Alt','w15')+
+    buildKey('한/영','Han','w15')+
+    buildKey('⊞','Win','fn-key')+
+    buildKey('Ctrl','Ctrl','w15');
+  kb.appendChild(r6);
+}
+
+function showKeyInfo(id){
+  const d=KEY_DATA[id]; if(!d)return;
+  const p=document.getElementById('kip');
+  document.getElementById('kEmoji').textContent=d.emoji;
+  document.getElementById('kName').textContent=d.name;
+  document.getElementById('kFunc').textContent=d.func;
+  p.classList.add('show');
+  // Highlight all matching keys
+  document.querySelectorAll('.k').forEach(el=>{
+    el.classList.remove('highlighted');
+  });
+}
+
+// ======== QUIZ ========
+const QUIZ_KEYS = Object.keys(KEY_DATA);
+
+function renderQuiz(){
+  // 중복 출제를 막기 위해 미리 섞인 quizOrder 배열에서 현재 qcount에 맞는 키를 정답으로 선택
+  // 만약 퀴즈가 처음 시작되었거나 리셋되었을 때 순서 배열이 비어있다면 생성해 줌
+  if (!quizOrder || quizOrder.length === 0) {
+    quizOrder = shuffleArray([...QUIZ_KEYS]);
+  }
+  
+  const correctId = quizOrder[qcount % quizOrder.length];
+  const correctData = KEY_DATA[correctId];
+  
+  // 오답 보기 3개 선정
+  let wrongs = QUIZ_KEYS.filter(x=>x!==correctId).sort(()=>Math.random()-.5).slice(0,3);
+  
+  // 보기 구성 (정답 + 오답 3개) 후 셔플
+  const opts = [correctId, ...wrongs].sort(()=>Math.random()-.5);
+  
+  window._curQuiz = {correctId, correctData};
+
+  const prog = Math.min(qcount,10);
+  document.getElementById('gameArea').innerHTML=`
+  <div class="prog-wrap"><div class="prog-fill" style="width:${prog*10}%"></div></div>
+  <div class="quiz-q">이 설명에 알맞은 키는 무엇일까요? 🤔</div>
+  <div class="quiz-desc-visual">
+    <div class="quiz-desc-box">
+      <span class="emoji-big">${correctData.emoji}</span>
+      <div class="quiz-desc-text">
+        ${correctData.func.replace(/\n/g, '<br>')}
+      </div>
+    </div>
+  </div>
+  <div class="quiz-opts">
+    ${opts.map((id,i)=>`<button class="quiz-opt" id="qo${i}" onclick="checkQuiz('${id}','qo${i}',event)">${id} (${KEY_DATA[id].name.split(' (')[0]})</button>`).join('')}
+  </div>
+  <div class="quiz-fb" id="qfb"></div>`;
+}
+
+function checkQuiz(selectedId, optId, e){
+  document.querySelectorAll('.quiz-opt').forEach(b=>b.style.pointerEvents='none');
+  const {correctId, correctData} = window._curQuiz;
+  const fb = document.getElementById('qfb');
+  qcount++;
+  if(selectedId===correctId){
+    document.getElementById(optId).classList.add('correct');
+    score+=10+(streak*2); streak++;
+    fb.innerHTML=`🎉 정답! +${10+(streak-1)*2}점! 연속 ${streak}회!`;
+    fb.style.color='#0f0';
+    fireworks(e.clientX,e.clientY);
+  } else {
+    document.getElementById(optId).classList.add('wrong');
+    streak=0;
+    fb.innerHTML=`😅 아쉬워요! 정답은 <b style="color:#ffd200">${correctId}</b> 이에요!`;
+    fb.style.color='#f88';
+    
+    // 정답 보기 강조 표시
+    document.querySelectorAll('.quiz-opt').forEach(b=>{
+      if(b.textContent.startsWith(correctId)) {
+        b.classList.add('correct');
+      }
+    });
+  }
+  updateHUD();
+  const nb=document.createElement('button');
+  nb.className='next-btn';
+  nb.textContent=qcount>=10?'🏆 결과 보기!':'다음 문제 ▶';
+  nb.onclick=()=>{if(qcount>=10)showResult();else renderQuiz();};
+  document.getElementById('gameArea').appendChild(nb);
+}
+
+function showResult(){
+  const st=score>=80?3:score>=50?2:1;
+  document.getElementById('gameArea').innerHTML=`
+  <div style="text-align:center;padding:20px">
+    <div style="font-size:3rem">🏆</div>
+    <div style="font-size:1.5rem;font-weight:900;color:#ffd200;margin:8px 0">퀴즈 완료!</div>
+    <div style="font-size:2.5rem;margin-bottom:8px">${'⭐'.repeat(st)}${'☆'.repeat(3-st)}</div>
+    <div style="font-size:1.1rem;margin-bottom:4px">최종 점수: <b style="color:#ffd200">${score}점</b></div>
+    <div style="color:#acd;margin-bottom:18px">정말 잘했어요! 키보드 박사가 될 거예요! 🚀</div>
+    <button class="next-btn" onclick="score=0;streak=0;qcount=0;updateHUD();setMode('quiz')">🔄 다시 도전!</button>
+  </div>`;
+}
+
+// ======== TYPING ========
+function renderTyping(){
+  // 타이핑 인덱스에 따라 무작위 순서 배열에서 해당하는 아이템 매칭
+  if (!typingOrder || typingOrder.length === 0) {
+    typingOrder = shuffleArray([...Array(SPECIAL_CHARS.length).keys()]);
+  }
+  const currentRandIndex = typingOrder[typingIdx % SPECIAL_CHARS.length];
+  const s = SPECIAL_CHARS[currentRandIndex];
+  
+  const progPercent = ((typingIdx % SPECIAL_CHARS.length) / SPECIAL_CHARS.length) * 100;
+  
+  document.getElementById('gameArea').innerHTML=`
+  <div class="typing-wrap">
+    <div class="typing-hint-text">특수문자를 직접 입력해보세요! 🎯</div>
+    <div style="color:#acd;font-size:.8rem;margin-bottom:6px">${typingIdx % SPECIAL_CHARS.length + 1} / ${SPECIAL_CHARS.length}</div>
+    <div class="prog-wrap"><div class="prog-fill" style="width:${progPercent}%"></div></div>
+    <div class="target-char">${s.char}</div>
+    <div class="combo-hint">💡 <b style="color:#ffd200">${s.hint}</b> &nbsp;|&nbsp; <span style="color:#9bc;font-size:.82rem">${s.desc}</span></div>
+    <input class="typing-input" id="ti" maxlength="1" placeholder="여기에!" autocomplete="off" oninput="checkTyping(event)">
+    <div class="typing-fb" id="tfb"></div>
+    <button class="skip-btn" onclick="nextTyping()">다음 문자로 건너뛰기 ▶</button>
+  </div>`;
+  setTimeout(()=>{const el=document.getElementById('ti');if(el)el.focus();},80);
+}
+
+function checkTyping(e){
+  if (!typingOrder || typingOrder.length === 0) return;
+  const currentRandIndex = typingOrder[typingIdx % SPECIAL_CHARS.length];
+  const s = SPECIAL_CHARS[currentRandIndex];
+  const fb = document.getElementById('tfb');
+  
+  if(e.target.value===s.char){
+    fb.innerHTML=`🎉 완벽해요! <b style="color:#ffd200">+15점!</b>`;
+    fb.style.color='#0f0';
+    score+=15;streak++;updateHUD();
+    fireworks(window.innerWidth/2,window.innerHeight/2);
+    setTimeout(nextTyping,800);
+  } else if(e.target.value.length>0){
+    fb.innerHTML=`😅 다시 해봐요! <b style="color:#ffd200">${s.hint}</b>를 눌러보세요!`;
+    fb.style.color='#f88';
+    e.target.value='';
+  }
+}
+
+function nextTyping(){
+  typingIdx++;
+  // 한 바퀴 돌았을 때(12문제를 다 쳤을 때) 순서를 다시 골고루 섞어줍니다.
+  if (typingIdx % SPECIAL_CHARS.length === 0) {
+    typingOrder = shuffleArray([...Array(SPECIAL_CHARS.length).keys()]);
+  }
+  renderTyping();
+}
+
+// ---- MAIN ----
+function render(){
+  if(mode==='explore')renderExplore();
+  else if(mode==='quiz')renderQuiz();
+  else renderTyping();
+}
+updateHUD();render();
+</script>
+</body>
+</html>
